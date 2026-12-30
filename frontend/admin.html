@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理後台 v1.0.0</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e3e8ef;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-2: #475569;
+      --text-3: #94a3b8;
+      --sidebar: #0f1b2d;
+      --sidebar-hover: #182a43;
+      --sidebar-active: #1e3a5f;
+      --sidebar-text: #c3cfdf;
+      --accent: #1d4ed8;
+      --accent-soft: #e8efff;
+      --ok: #15803d;
+      --ok-soft: #e7f6ec;
+      --warn: #b45309;
+      --warn-soft: #fdf3e2;
+      --err: #b91c1c;
+      --err-soft: #fdecec;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+    button { font-family: inherit; }
+    input, select { font-family: inherit; font-size: 14px; color: var(--text); }
+    svg.icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* ---------- 登入 ---------- */
+    .login-screen {
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+      background: linear-gradient(160deg, #0f1b2d 0%, #1e3a5f 100%);
+      padding: 16px;
+    }
+    .login-card {
+      background: var(--surface); border-radius: 14px; padding: 40px 36px;
+      width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+    .login-brand .logo {
+      width: 38px; height: 38px; border-radius: 9px; background: var(--accent);
+      color: #fff; display: grid; place-items: center; font-weight: 700;
+    }
+    .login-brand h1 { font-size: 18px; }
+    .login-brand p { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 6px; font-weight: 600; }
+    .field input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong);
+      border-radius: 8px; outline: none;
+    }
+    .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .btn-primary {
+      width: 100%; padding: 11px; background: var(--accent); color: #fff; border: none;
+      border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+    .login-error { color: var(--err); font-size: 13px; margin-top: 12px; display: none; }
+    .captcha-row { display: flex; gap: 8px; align-items: center; }
+    .captcha-row input { flex: 1; min-width: 0; letter-spacing: 4px; }
+    .captcha-row input::placeholder { letter-spacing: 0; }
+    .captcha-img {
+      width: 120px; height: 44px; flex-shrink: 0; border-radius: 8px;
+      border: 1px solid var(--border-strong); cursor: pointer; background: #f1f5f9;
+    }
+    .captcha-refresh {
+      flex-shrink: 0; width: 36px; height: 44px; border: 1px solid var(--border-strong);
+      border-radius: 8px; background: var(--surface); color: var(--text-2); cursor: pointer; font-size: 18px;
+    }
+    .captcha-refresh:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ---------- 版面 ---------- */
+    .app { display: none; min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 232px; background: var(--sidebar);
+      color: var(--sidebar-text); display: flex; flex-direction: column; z-index: 20;
+      transition: transform 0.2s;
+    }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px; padding: 20px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .sidebar-brand .logo {
+      width: 32px; height: 32px; border-radius: 8px; background: var(--accent);
+      color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    }
+    .sidebar-brand strong { color: #fff; font-size: 14px; display: block; }
+    .sidebar-brand span { font-size: 11px; color: #7f93ad; }
+    .nav { padding: 12px 10px; flex: 1; }
+    .nav-label { font-size: 11px; color: #6b819c; padding: 12px 10px 6px; letter-spacing: 0.05em; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
+      background: none; border: none; color: var(--sidebar-text); font-size: 14px;
+      border-radius: 7px; cursor: pointer; text-align: left;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+    .nav-item .count {
+      margin-left: auto; font-size: 11px; background: var(--err); color: #fff;
+      border-radius: 9px; padding: 1px 7px; display: none;
+    }
+    .sidebar-foot { padding: 14px 18px; font-size: 11px; color: #6b819c; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+
+    .main { margin-left: 232px; min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar {
+      height: 60px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px; padding: 0 24px; position: sticky; top: 0; z-index: 10;
+    }
+    .topbar h2 { font-size: 17px; font-weight: 600; }
+    .topbar .menu-btn { display: none; background: none; border: none; cursor: pointer; color: var(--text-2); }
+    .topbar .spacer { flex: 1; }
+    .user-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-weight: 700; font-size: 13px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 7px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: default; color: var(--text); border-color: var(--border-strong); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #1e40af; color: #fff; }
+    .btn-danger { color: var(--err); border-color: #f3c4c4; }
+    .btn-danger:hover { background: var(--err-soft); border-color: var(--err); color: var(--err); }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; vertical-align: middle; }
+    .seg button { border: 0; background: var(--surface); color: var(--text-2); padding: 4px 12px; font-size: 12px; cursor: pointer; font-family: inherit; }
+    .seg button + button { border-left: 1px solid var(--border-strong); }
+    .seg button:hover:not(:disabled) { color: var(--accent); }
+    .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+    .seg button:disabled:not(.on) { opacity: 0.45; cursor: default; }
+    .llm-switch-note { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+    .link-btn { border: 0; background: none; padding: 0; color: var(--accent); font-size: 12px; cursor: pointer; font-family: inherit; }
+
+    .content { padding: 24px; max-width: 1280px; width: 100%; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 20px;
+    }
+    .card-head {
+      display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border);
+    }
+    .card-head h3 { font-size: 15px; font-weight: 600; }
+    .card-head .hint { font-size: 12px; color: var(--text-3); }
+    .card-head .spacer { flex: 1; }
+    .card-body { padding: 18px; }
+
+    /* ---------- 總覽 ---------- */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .kpi .label { font-size: 12px; color: var(--text-2); }
+    .kpi .value { font-size: 26px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+    .kpi .sub.warn { color: var(--warn); }
+    .kpi .sub.err { color: var(--err); }
+    .grid-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+    .bars { display: flex; align-items: flex-end; gap: 10px; height: 170px; padding-top: 10px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar { width: 100%; max-width: 44px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+    .bar-col .n { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .bar-col .d { font-size: 11px; color: var(--text-3); }
+    .bars.dense { gap: 3px; }
+    .bars.dense .bar-col .d { min-height: 14px; white-space: nowrap; }
+    .meter { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+    .meter > span { display: block; height: 100%; background: var(--accent); }
+    .meter.warn > span { background: var(--warn); }
+    .meter.err > span { background: var(--err); }
+    .kv { width: 100%; border-collapse: collapse; }
+    .kv td { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .kv tr:last-child td { border-bottom: none; }
+    .kv td:first-child { color: var(--text-2); width: 42%; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+
+    /* ---------- 表格與篩選 ---------- */
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+    .filters input[type=text], .filters input[type=search] { flex: 1; min-width: 200px; }
+    .filters input, .filters select {
+      padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); outline: none;
+    }
+    .filters input:focus, .filters select:focus { border-color: var(--accent); }
+    .filters .sep { color: var(--text-3); }
+    .table-wrap { overflow-x: auto; }
+    table.data { width: 100%; border-collapse: collapse; }
+    table.data th {
+      text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 10px 14px;
+      background: var(--surface-2); border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.data td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.data tr:last-child td { border-bottom: none; }
+    table.data tr.clickable { cursor: pointer; }
+    table.data tr.clickable:hover td { background: var(--surface-2); }
+    .nowrap { white-space: nowrap; }
+    .muted { color: var(--text-3); }
+    .mono { font-family: Consolas, 'Courier New', monospace; font-size: 12px; }
+    .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px; }
+    mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+    .empty { text-align: center; color: var(--text-3); padding: 40px 16px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-err { background: var(--err-soft); color: var(--err); }
+    .b-info { background: var(--accent-soft); color: var(--accent); }
+    .b-gray { background: #eef1f5; color: var(--text-2); }
+
+    .pager { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+    .pager .info { margin-right: auto; }
+
+    /* ---------- 上傳 ---------- */
+    .drop-zone {
+      border: 1.5px dashed var(--border-strong); border-radius: var(--radius); padding: 28px 20px;
+      text-align: center; cursor: pointer; background: var(--surface-2);
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .drop-zone p { font-weight: 600; margin-bottom: 6px; }
+    .drop-zone .hint { font-size: 12px; color: var(--text-2); line-height: 1.7; }
+    .drop-zone input { display: none; }
+    .upload-progress { margin-top: 14px; display: none; }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
+    .progress-text { font-size: 12px; color: var(--text-2); margin-top: 6px; }
+
+    /* ---------- 對話詳情抽屜 ---------- */
+    .drawer-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 40; display: none; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--surface);
+      z-index: 41; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.2s;
+      box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12);
+    }
+    .drawer.open { transform: none; }
+    .drawer-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+    .drawer-head h3 { font-size: 15px; }
+    .drawer-head .meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; background: var(--surface-2); }
+    .msg { margin-bottom: 16px; display: flex; flex-direction: column; }
+    .msg .who { font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
+    .msg .bubble {
+      padding: 10px 13px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; line-height: 1.6;
+      max-width: 92%; border: 1px solid var(--border); background: var(--surface);
+    }
+    .msg.user { align-items: flex-end; }
+    .msg.user .bubble { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .msg.user .bubble mark { background: #fcd34d; color: #111; }
+    .msg .sources { font-size: 12px; color: var(--text-2); margin-top: 6px; max-width: 92%; }
+    .msg .sources span { display: inline-block; background: #eef1f5; border-radius: 5px; padding: 1px 7px; margin: 2px 4px 0 0; }
+    .msg.error .bubble { background: var(--err-soft); border-color: #f3c4c4; color: var(--err); }
+
+    /* ---------- 適用範圍標籤 ---------- */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 12px; background: #eef1f5; color: var(--text-2); white-space: nowrap; }
+    .tag.t-student { background: #e6f0ff; color: #1d4ed8; }
+    .tag.t-teacher { background: #f3e8ff; color: #7e22ce; }
+    .tag.t-staff { background: #e7f6ec; color: #15803d; }
+    .tag.t-all { background: #eef1f5; color: var(--text-2); }
+    .tag.t-dept { background: #fff7e6; color: #b45309; }
+    .tag.t-none { background: var(--warn-soft); color: var(--warn); }
+    .tag-editor { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-top: 14px; background: var(--surface); }
+    .tag-editor .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .tag-editor .row + .row { margin-top: 10px; }
+    .tag-editor .label { font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 64px; }
+    .tag-editor label.check { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; }
+    .dept-picker { flex: 1; min-width: 240px; }
+    .dept-picker input[type=search] { width: 100%; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 7px; margin-bottom: 6px; outline: none; }
+    .dept-list { max-height: 150px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 10px; }
+    .dept-list .muted { grid-column: 1 / -1; }
+    .auto-toggle { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; }
+    .auto-toggle .hint { color: var(--text-3); font-size: 12px; }
+    .date-input { padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); outline: none; font: inherit; font-size: 13px; }
+    .date-input:focus { border-color: var(--accent); }
+
+    .modal-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 560px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2); }
+    .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .modal-head h3 { font-size: 15px; }
+    .modal-head .meta { font-size: 12px; color: var(--text-2); margin-top: 4px; word-break: break-all; }
+    .modal-body { padding: 4px 20px 16px; }
+    .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .inline-form { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+    .inline-form input { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 7px; outline: none; }
+    .inline-form input:focus { border-color: var(--accent); }
+    .inline-form .grow { flex: 1; min-width: 200px; }
+    .switch { position: relative; width: 34px; height: 20px; display: inline-block; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span { position: absolute; inset: 0; background: var(--border-strong); border-radius: 10px; cursor: pointer; transition: background 0.2s; }
+    .switch span::before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; }
+    .switch input:checked + span { background: var(--ok); }
+    .switch input:checked + span::before { transform: translateX(14px); }
+
+    .toast {
+      position: fixed; top: 18px; right: 18px; padding: 11px 16px; border-radius: 8px; color: #fff;
+      font-size: 13px; z-index: 99; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+    .toast-success { background: var(--ok); }
+    .toast-error { background: var(--err); }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: none; }
+      .main { margin-left: 0; }
+      .topbar { padding: 0 16px; }
+      .topbar .menu-btn { display: inline-flex; }
+      .user-chip .name { display: none; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="i-dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+    <symbol id="i-dept" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
+  </svg>
+
+  <!-- 登入 -->
+  <div class="login-screen" id="login-screen">
+    <form class="login-card" id="login-form">
+      <div class="login-brand">
+        <div class="logo" data-site="logo">AI</div>
+        <div>
+          <h1><span data-site="name">智慧服務小幫手</span> 管理後台</h1>
+          <p data-site="org"></p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="account-input">帳號</label>
+        <input type="text" id="account-input" autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label for="password-input">密碼</label>
+        <input type="password" id="password-input" autocomplete="current-password">
+      </div>
+      <div class="field" id="captcha-field" style="display:none">
+        <label for="captcha-input">驗證碼</label>
+        <div class="captcha-row">
+          <input type="text" id="captcha-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 位數字">
+          <img class="captcha-img" id="captcha-img" alt="驗證碼圖片" title="看不清楚？點圖片換一張">
+          <button type="button" class="captcha-refresh" id="captcha-refresh" title="換一張" aria-label="換一張驗證碼">⟳</button>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary" id="login-btn">登入</button>
+      <div class="login-error" id="login-error"></div>
+    </form>
+  </div>
+
+  <!-- 主畫面 -->
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo" data-site="logo">AI</div>
+        <div><strong>小幫手管理後台</strong><span data-site="org"></span></div>
+      </div>
+      <nav class="nav" id="nav">
+        <div class="nav-label admin-only">監控</div>
+        <button class="nav-item admin-only" data-view="overview"><svg class="icon"><use href="#i-dash"/></svg>系統總覽</button>
+        <button class="nav-item admin-only" data-view="conversations"><svg class="icon"><use href="#i-chat"/></svg>對話紀錄</button>
+        <button class="nav-item admin-only" data-view="logs"><svg class="icon"><use href="#i-log"/></svg>系統日誌<span class="count" id="nav-log-count"></span></button>
+        <div class="nav-label">管理</div>
+        <button class="nav-item" data-view="documents"><svg class="icon"><use href="#i-doc"/></svg>文件管理</button>
+        <button class="nav-item admin-only" data-view="departments"><svg class="icon"><use href="#i-dept"/></svg>系所管理</button>
+        <button class="nav-item admin-only" data-view="users"><svg class="icon"><use href="#i-users"/></svg>帳號管理</button>
+      </nav>
+      <div class="sidebar-foot">v1.0.0</div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menu-btn" aria-label="選單"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <h2 id="page-title"></h2>
+        <div class="spacer"></div>
+        <div class="user-chip">
+          <div class="avatar" id="user-avatar"></div>
+          <span class="name" id="user-name"></span>
+          <span class="badge" id="user-role"></span>
+        </div>
+        <button type="button" class="btn btn-sm" id="password-btn">變更密碼</button>
+        <button type="button" class="btn btn-sm" id="logout-btn"><svg class="icon" style="width:15px;height:15px"><use href="#i-logout"/></svg>登出</button>
+      </header>
+
+      <main class="content">
+        <!-- 系統總覽 -->
+        <section class="view" id="view-overview">
+          <div class="kpis" id="kpis"></div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h3>近 7 天提問量</h3><div class="spacer"></div><button class="btn btn-sm" id="overview-refresh"><svg class="icon" style="width:14px;height:14px"><use href="#i-refresh"/></svg>重新整理</button></div>
+              <div class="card-body"><div class="bars" id="daily-bars"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>服務狀態</h3></div>
+              <div class="card-body" style="padding-top:6px;padding-bottom:6px"><table class="kv" id="status-table"></table></div>
+            </div>
+          </div>
+          <div class="grid-2" id="usage-row" style="display:none">
+            <div class="card">
+              <div class="card-head"><h3>近 30 天 OpenAI token 用量</h3></div>
+              <div class="card-body"><div class="bars dense" id="usage-bars"></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>OpenAI 用量</h3><span class="hint" id="usage-model"></span></div>
+              <div class="card-body" style="padding-top:6px;padding-bottom:6px"><table class="kv" id="usage-table"></table></div>
+            </div>
+          </div>
+          <div class="card" id="embed-usage-card" style="display:none">
+            <div class="card-head"><h3>Embedding 用量</h3><span class="hint" id="embed-usage-model"></span></div>
+            <div class="card-body" style="padding-top:6px;padding-bottom:6px"><table class="kv" id="embed-usage-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>最近的警告與錯誤</h3><div class="spacer"></div><button class="btn btn-sm" data-goto="logs">查看全部日誌</button></div>
+            <div class="table-wrap" id="recent-issues"></div>
+          </div>
+        </section>
+
+        <!-- 對話紀錄 -->
+        <section class="view" id="view-conversations">
+          <div class="card">
+            <div class="filters">
+              <input type="search" id="conv-q" placeholder="搜尋對話內容或 Session ID">
+              <input type="date" id="conv-from" aria-label="起始日期"><span class="sep">至</span><input type="date" id="conv-to" aria-label="結束日期">
+              <button class="btn btn-accent" id="conv-search">搜尋</button>
+              <button class="btn" id="conv-reset">清除條件</button>
+            </div>
+            <div class="table-wrap" id="conv-list"></div>
+            <div class="pager" id="conv-pager"></div>
+          </div>
+        </section>
+
+        <!-- 系統日誌 -->
+        <section class="view" id="view-logs">
+          <div class="card">
+            <div class="filters">
+              <select id="log-level" aria-label="等級">
+                <option value="">全部等級</option>
+                <option value="info">資訊</option>
+                <option value="warn">警告</option>
+                <option value="error">錯誤</option>
+              </select>
+              <select id="log-category" aria-label="類別">
+                <option value="">全部類別</option>
+                <option value="auth">登入</option>
+                <option value="document">文件</option>
+                <option value="user">帳號</option>
+                <option value="chat">對話</option>
+                <option value="system">系統</option>
+              </select>
+              <input type="search" id="log-q" placeholder="搜尋訊息、帳號或動作">
+              <input type="date" id="log-from" aria-label="起始日期"><span class="sep">至</span><input type="date" id="log-to" aria-label="結束日期">
+              <button class="btn btn-accent" id="log-search">搜尋</button>
+            </div>
+            <div class="table-wrap" id="log-list"></div>
+            <div class="pager" id="log-pager"></div>
+          </div>
+        </section>
+
+        <!-- 文件管理 -->
+        <section class="view" id="view-documents">
+          <div class="card">
+            <div class="card-head"><h3>上傳文件</h3><span class="hint">上傳後會自動切段並建立向量索引</span></div>
+            <div class="card-body">
+              <div class="drop-zone" id="drop-zone">
+                <p>拖曳檔案到此處，或點擊選擇檔案</p>
+                <div class="hint">支援格式：PDF、Word (.docx)、Excel (.xlsx)、PowerPoint (.pptx)、CSV、TXT、Markdown、HTML、RTF、EPUB、JSON / JSONL、OpenDocument (.odt / .ods / .odp)，最大 100MB<br>舊版 .doc / .xls / .ppt 請先另存為新格式</div>
+                <input type="file" id="file-input" accept=".pdf,.docx,.odt,.rtf,.txt,.md,.html,.htm,.epub,.xlsx,.csv,.ods,.pptx,.odp,.json,.jsonl" multiple>
+              </div>
+              <div class="auto-toggle">
+                <label class="check"><input type="checkbox" id="upload-auto" checked> 依檔名自動判斷適用對象與系所</label>
+                <span class="hint">取消勾選可手動指定，本次選擇的所有檔案都會套用</span>
+              </div>
+              <div class="tag-editor" id="upload-tags" style="display:none"></div>
+              <div class="auto-toggle">
+                <label for="upload-expiry">到期日</label>
+                <input type="date" id="upload-expiry" class="date-input">
+                <span class="hint">選填。過了到期日會自動移除檢索索引（向量與關鍵字），本次選擇的所有檔案都會套用</span>
+              </div>
+              <div class="upload-progress" id="upload-progress">
+                <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+                <div class="progress-text" id="progress-text"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="filters">
+              <input type="search" id="doc-q" placeholder="搜尋檔案名稱">
+              <select id="doc-tag-filter" aria-label="適用對象篩選">
+                <option value="">全部適用對象</option>
+                <option value="untagged">未標記</option>
+                <option value="student">學生</option>
+                <option value="teacher">教師</option>
+                <option value="staff">職員</option>
+                <option value="all">全校通用</option>
+                <option value="dept">限定系所</option>
+                <option value="duplicate">重複文件</option>
+                <option value="expiring">30 天內到期</option>
+                <option value="expired">已到期</option>
+              </select>
+            </div>
+            <div class="table-wrap" id="docs-list"></div>
+            <div class="pager" id="docs-pager"></div>
+          </div>
+        </section>
+
+        <!-- 系所管理 -->
+        <section class="view" id="view-departments">
+          <div class="card">
+            <div class="card-head"><h3>系所清單</h3><span class="hint">學生在聊天視窗選擇系所；文件可限定適用系所。簡稱用於從檔名自動判斷</span></div>
+            <div class="inline-form">
+              <input type="text" id="dept-name" class="grow" placeholder="系所全名，例如：資訊管理系">
+              <input type="text" id="dept-aliases" class="grow" placeholder="簡稱（逗號分隔），例如：資管,資管系">
+              <button class="btn btn-accent" id="dept-add">新增系所</button>
+            </div>
+            <div class="table-wrap" id="dept-list"></div>
+          </div>
+        </section>
+
+        <!-- 帳號管理 -->
+        <section class="view" id="view-users">
+          <div class="card">
+            <div class="card-head"><h3>後台帳號</h3><span class="hint">角色調整、重設密碼與刪除都立即生效</span></div>
+            <form class="inline-form" id="user-form">
+              <input type="text" id="new-account" class="grow" placeholder="帳號" aria-label="帳號" autocomplete="off" required>
+              <input type="text" id="new-name" class="grow" placeholder="姓名（選填）" aria-label="姓名">
+              <input type="text" id="new-unit" class="grow" placeholder="單位（選填）" aria-label="單位">
+              <input type="password" id="new-password" class="grow" placeholder="初始密碼（至少 10 字）" aria-label="初始密碼" autocomplete="new-password" minlength="10" maxlength="128" required>
+              <select id="new-role" aria-label="角色"><option value="user">一般用戶</option><option value="admin">管理員</option></select>
+              <button type="submit" class="btn btn-accent" id="user-add">新增帳號</button>
+            </form>
+            <div class="table-wrap" id="users-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 編輯文件適用範圍 -->
+  <div class="modal-mask" id="tag-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+      <div class="modal-head">
+        <h3 id="tag-modal-title">編輯適用範圍與到期日</h3>
+        <div class="meta" id="tag-modal-file"></div>
+      </div>
+      <div class="modal-body">
+        <div class="tag-editor" id="tag-modal-editor" style="border:none;padding:0"></div>
+        <div class="auto-toggle">
+          <label for="tag-modal-expiry">到期日</label>
+          <input type="date" id="tag-modal-expiry" class="date-input">
+          <button type="button" class="btn btn-sm" id="tag-modal-expiry-clear">不限期</button>
+          <span class="hint">留空表示不會到期</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="tag-modal-cancel">取消</button>
+        <button class="btn btn-accent" id="tag-modal-save">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 變更／重設密碼 -->
+  <div class="modal-mask" id="pw-modal">
+    <form class="modal" id="pw-form" role="dialog" aria-modal="true" aria-labelledby="pw-title" style="max-width:400px">
+      <div class="modal-head"><h3 id="pw-title"></h3><div class="meta" id="pw-meta"></div></div>
+      <div class="modal-body" style="padding-top:16px">
+        <div class="field" id="pw-current-field">
+          <label for="pw-current">目前密碼</label>
+          <input type="password" id="pw-current" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="pw-new">新密碼（至少 10 字）</label>
+          <input type="password" id="pw-new" autocomplete="new-password" minlength="10" maxlength="128" required>
+        </div>
+        <div class="field">
+          <label for="pw-again">再輸入一次新密碼</label>
+          <input type="password" id="pw-again" autocomplete="new-password" required>
+        </div>
+        <div class="login-error" id="pw-error"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="pw-cancel">取消</button>
+        <button type="submit" class="btn btn-accent" id="pw-save">儲存</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 對話詳情 -->
+  <div class="drawer-mask" id="drawer-mask"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div style="flex:1;min-width:0">
+        <h3>對話詳情</h3>
+        <div class="meta mono" id="drawer-meta"></div>
+      </div>
+      <button class="btn btn-sm" id="drawer-close" aria-label="關閉"><svg class="icon" style="width:14px;height:14px"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const DOC_PAGE_SIZE = 10;
+    const VIEW_TITLES = {
+      overview: '系統總覽',
+      conversations: '對話紀錄',
+      logs: '系統日誌',
+      documents: '文件管理',
+      departments: '系所管理',
+      users: '帳號管理',
+    };
+    const AUDIENCE_OPTIONS = [
+      ['student', '學生'],
+      ['teacher', '教師'],
+      ['staff', '職員'],
+      ['all', '全校通用'],
+    ];
+    const ROLE_LABEL = { student: '學生', teacher: '教師', staff: '職員', other: '其他' };
+    const LEVEL_LABEL = { info: ['資訊', 'b-info'], warn: ['警告', 'b-warn'], error: ['錯誤', 'b-err'] };
+    const CATEGORY_LABEL = { auth: '登入', document: '文件', user: '帳號', chat: '對話', system: '系統' };
+
+    let adminToken = localStorage.getItem('admin_token');
+    let adminAccount = localStorage.getItem('admin_account');
+    let adminRole = localStorage.getItem('admin_role');
+    let adminName = localStorage.getItem('admin_name');
+    let currentView = null;
+    let allDocs = [];
+    let docPage = 1;
+    let convPage = 1;
+    let logPage = 1;
+    let convKeyword = '';
+    let departments = [];
+
+    const $ = (s) => document.querySelector(s);
+    const isAdmin = () => adminRole === 'admin';
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function highlight(text, keyword) {
+      const safe = esc(text);
+      if (!keyword) return safe;
+      const k = esc(keyword).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(k, 'gi'), (m) => `<mark>${m}</mark>`);
+    }
+
+    // DB 存 UTC（'YYYY-MM-DD HH:MM:SS'），顯示為台北時間
+    function fmtTime(utc, withSeconds) {
+      if (!utc) return '-';
+      const d = new Date(utc.replace(' ', 'T') + (utc.endsWith('Z') ? '' : 'Z'));
+      return d.toLocaleString('zh-TW', {
+        timeZone: 'Asia/Taipei', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}),
+      });
+    }
+
+    function fmtDuration(sec) {
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return d ? `${d} 天 ${h} 小時` : h ? `${h} 小時 ${m} 分` : `${m} 分`;
+    }
+
+    function fmtBytes(n) {
+      if (n >= 1024 * 1024 * 1024) return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+      if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+      return Math.round(n / 1024) + ' KB';
+    }
+
+    function showToast(msg, type) {
+      const t = document.createElement('div');
+      t.className = `toast toast-${type}`;
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        cache: 'no-store',
+        ...options,
+        headers: { 'X-Admin-Token': adminToken, ...(options.headers || {}) },
+      });
+      if (res.status === 401) {
+        logout();
+        throw new Error('登入已過期，請重新登入');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `HTTP ${res.status}`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function pagerHtml(total, page, pageSize, handler) {
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      const start = total ? (page - 1) * pageSize + 1 : 0;
+      const end = Math.min(page * pageSize, total);
+      return `
+        <span class="info">第 ${start}–${end} 筆，共 ${total} 筆</span>
+        <button class="btn btn-sm" ${page <= 1 ? 'disabled' : ''} onclick="${handler}(${page - 1})">上一頁</button>
+        <span>${page} / ${pages}</span>
+        <button class="btn btn-sm" ${page >= pages ? 'disabled' : ''} onclick="${handler}(${page + 1})">下一頁</button>`;
+    }
+
+    function qs(params) {
+      return new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString();
+    }
+
+    // ---------- 登入 / 登出 ----------
+
+    async function checkAuth() {
+      if (!adminToken) return showLogin();
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/check`, { headers: { 'X-Admin-Token': adminToken } });
+        const data = await res.json();
+        if (data.valid) {
+          adminAccount = data.account;
+          adminRole = data.role;
+          adminName = data.name || localStorage.getItem('admin_name');
+          localStorage.setItem('admin_role', adminRole);
+          showApp();
+        } else {
+          logout();
+        }
+      } catch {
+        showLogin();
+      }
+    }
+
+    function showLogin() {
+      $('#login-screen').style.display = 'flex';
+      $('#app').style.display = 'none';
+      loadCaptcha();
+    }
+
+    // 圖片驗證碼：每次顯示登入畫面、登入失敗、點圖片都換一張（每張只能用一次）
+    let captchaId = '';
+    async function loadCaptcha() {
+      $('#captcha-input').value = '';
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/captcha`, { cache: 'no-store' });
+        const data = await res.json();
+        $('#captcha-field').style.display = data.enabled ? 'block' : 'none';
+        captchaId = data.enabled ? data.id : '';
+        if (data.enabled) $('#captcha-img').src = data.image;
+      } catch {
+        captchaId = '';
+      }
+    }
+    $('#captcha-img').addEventListener('click', loadCaptcha);
+    $('#captcha-refresh').addEventListener('click', () => { loadCaptcha(); $('#captcha-input').focus(); });
+
+    function showApp() {
+      $('#login-screen').style.display = 'none';
+      $('#app').style.display = 'block';
+      const display = adminName || adminAccount || '';
+      $('#user-name').textContent = display;
+      $('#user-avatar').textContent = display.slice(0, 1);
+      $('#user-role').textContent = isAdmin() ? '管理員' : '一般用戶';
+      $('#user-role').className = `badge ${isAdmin() ? 'b-warn' : 'b-gray'}`;
+      document.querySelectorAll('.admin-only').forEach((el) => { el.style.display = isAdmin() ? '' : 'none'; });
+      switchView(isAdmin() ? 'overview' : 'documents');
+    }
+
+    function logout() {
+      ['admin_token', 'admin_account', 'admin_role', 'admin_name'].forEach((k) => localStorage.removeItem(k));
+      adminToken = adminAccount = adminRole = adminName = null;
+      currentView = null;
+      showLogin();
+    }
+
+    async function doLogin() {
+      const account = $('#account-input').value.trim();
+      const password = $('#password-input').value;
+      const captcha = $('#captcha-input').value.trim();
+      if ($('#login-btn').disabled || !account || !password) return;
+      if (captchaId && !/^\d{4}$/.test(captcha)) {
+        $('#login-error').textContent = '請輸入圖中 4 位數字驗證碼';
+        $('#login-error').style.display = 'block';
+        $('#captcha-input').focus();
+        return;
+      }
+      const btn = $('#login-btn');
+      btn.disabled = true;
+      btn.textContent = '驗證中…';
+      $('#login-error').style.display = 'none';
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account, password, captchaId, captcha }),
+        });
+        const data = await res.json();
+        if (res.ok && data.token) {
+          adminToken = data.token;
+          adminAccount = data.account;
+          adminRole = data.role;
+          adminName = data.name || '';
+          localStorage.setItem('admin_token', adminToken);
+          localStorage.setItem('admin_account', adminAccount);
+          localStorage.setItem('admin_role', adminRole);
+          localStorage.setItem('admin_name', adminName);
+          $('#password-input').value = '';
+          showApp();
+        } else {
+          $('#login-error').textContent = data.error || '帳號或密碼錯誤';
+          $('#login-error').style.display = 'block';
+          // 失敗不清除密碼：驗證碼錯誤重填驗證碼，帳密錯誤全選密碼讓使用者直接重打
+          loadCaptcha();
+          if (data.captcha) $('#captcha-input').focus();
+          else $('#password-input').select();
+        }
+      } catch {
+        $('#login-error').textContent = '連線失敗，請稍後再試';
+        $('#login-error').style.display = 'block';
+        loadCaptcha();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '登入';
+      }
+    }
+
+    // Enter 與按鈕都只經由表單 submit 送出，避免重複送出
+    $('#login-form').addEventListener('submit', (e) => { e.preventDefault(); doLogin(); });
+
+    // ---------- 變更／重設密碼 ----------
+
+    let pwTarget = null; // null = 變更自己的密碼；帳號 = 管理員重設他人密碼
+    function openPasswordModal(target) {
+      pwTarget = target;
+      $('#pw-form').reset();
+      $('#pw-title').textContent = target ? '重設密碼' : '變更密碼';
+      $('#pw-meta').textContent = target || adminAccount;
+      $('#pw-current-field').style.display = target ? 'none' : '';
+      $('#pw-current').required = !target;
+      $('#pw-error').style.display = 'none';
+      $('#pw-modal').style.display = 'flex';
+      $(target ? '#pw-new' : '#pw-current').focus();
+    }
+    const closePasswordModal = () => { $('#pw-form').reset(); $('#pw-modal').style.display = 'none'; };
+    $('#password-btn').addEventListener('click', () => openPasswordModal(null));
+    $('#pw-cancel').addEventListener('click', closePasswordModal);
+    $('#pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if ($('#pw-save').disabled) return;
+      const fail = (msg) => { $('#pw-error').textContent = msg; $('#pw-error').style.display = 'block'; };
+      const password = $('#pw-new').value;
+      if (password !== $('#pw-again').value) return fail('兩次輸入的新密碼不同');
+      $('#pw-save').disabled = true;
+      try {
+        const data = await api(pwTarget ? `/api/admin/users/${encodeURIComponent(pwTarget)}/password` : '/api/admin/me/password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pwTarget ? { password } : { currentPassword: $('#pw-current').value, newPassword: password }),
+        });
+        if (data.token) {
+          adminToken = data.token;
+          localStorage.setItem('admin_token', adminToken);
+        }
+        closePasswordModal();
+        showToast(data.message, 'success');
+      } catch (err) {
+        fail(err.message);
+      } finally {
+        $('#pw-save').disabled = false;
+      }
+    });
+    $('#logout-btn').addEventListener('click', logout);
+
+    // ---------- 導覽 ----------
+
+    function switchView(view) {
+      if (!isAdmin() && view !== 'documents') view = 'documents';
+      currentView = view;
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
+      $('#page-title').textContent = VIEW_TITLES[view];
+      $('#sidebar').classList.remove('open');
+      if (view === 'overview') loadOverview();
+      if (view === 'conversations') loadConversations(convPage);
+      if (view === 'logs') {
+        loadLogs(logPage);
+        markLogsSeen();
+      }
+      if (view === 'documents') loadDeptOptions().then(loadDocuments);
+      if (view === 'departments') loadDepartmentsAdmin();
+      if (view === 'users') loadUsers();
+    }
+
+    document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
+    document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.goto)));
+    $('#menu-btn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+
+    // ---------- 系統總覽 ----------
+
+    async function loadOverview() {
+      try {
+        const s = await api(`/api/admin/status?since=${logSeenId()}`);
+        renderOverview(s);
+      } catch (e) {
+        $('#kpis').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+      }
+    }
+
+    function renderOverview(s) {
+      const ready = s.documents.ready || 0;
+      const failed = s.documents.failed || 0;
+      const processing = s.documents.processing || 0;
+      const warn = s.logs24h.warn || 0;
+      const error = s.logs24h.error || 0;
+      $('#kpis').innerHTML = `
+        <div class="kpi"><div class="label">今日提問</div><div class="value">${s.chatToday.questions}</div><div class="sub">${s.chatToday.sessions} 個對話</div></div>
+        <div class="kpi"><div class="label">知識庫文件</div><div class="value">${ready}</div>
+          <div class="sub ${failed ? 'err' : s.untaggedDocuments ? 'warn' : ''}">${failed ? `${failed} 份處理失敗` : processing ? `${processing} 份處理中` : s.untaggedDocuments ? `${s.untaggedDocuments} 份未標記適用對象` : '全部就緒'}</div></div>
+        <div class="kpi"><div class="label">向量段落</div><div class="value">${s.vectors.total.toLocaleString()}</div>
+          <div class="sub ${s.vectors.stale ? 'warn' : ''}">${s.vectors.stale ? `${s.vectors.stale} 段需重建（模型不一致）` : `模型 ${esc(s.models.embedding)}`}</div></div>
+        <div class="kpi"><div class="label">24 小時警告 / 錯誤</div><div class="value">${warn} / ${error}</div>
+          <div class="sub ${error ? 'err' : ''}">${error ? '請查看系統日誌' : '運作正常'}</div></div>
+        ${usageKpi(s.llmUsage)}`;
+
+      // 補齊沒有提問的日子
+      const map = Object.fromEntries(s.daily.map((d) => [d.day, d.questions]));
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+        days.push({ day: d, n: map[d] || 0 });
+      }
+      const max = Math.max(1, ...days.map((d) => d.n));
+      $('#daily-bars').innerHTML = days.map((d) => `
+        <div class="bar-col" title="${d.day}：${d.n} 次提問">
+          <span class="n">${d.n}</span>
+          <div class="bar" style="height:${(d.n / max) * 120}px"></div>
+          <span class="d">${d.day.slice(5).replace('-', '/')}</span>
+        </div>`).join('');
+
+      const retentionDays = s.retention.chatIdleHours > 0 ? Math.round(s.retention.chatIdleHours / 24) : null;
+      $('#status-table').innerHTML = `
+        <tr><td>服務狀態</td><td><span class="dot ok"></span>運作中（已運行 ${fmtDuration(s.uptimeSeconds)}）</td></tr>
+        <tr><td>啟動時間</td><td>${fmtTime(s.startedAt)}</td></tr>
+        ${llmRows(s.llm)}
+        <tr><td>Embedding 模型</td><td class="mono">${esc(s.models.embedding)}</td></tr>
+        <tr><td>資料庫大小</td><td>${fmtBytes(s.dbSizeBytes)}</td></tr>
+        <tr><td>記憶體 / Node</td><td>${s.memoryMB} MB · ${esc(s.nodeVersion)}</td></tr>
+        <tr><td>保留期限</td><td>對話 ${retentionDays ? `${retentionDays} 天` : '不自動清除'} · 日誌 ${s.retention.logRetentionDays > 0 ? `${s.retention.logRetentionDays} 天` : '不自動清除'}</td></tr>`;
+
+      $('#recent-issues').innerHTML = s.recentIssues.length ? logTable(s.recentIssues) : '<div class="empty">目前沒有警告或錯誤</div>';
+      updateLogBadge(s.unseenErrors);
+      renderUsage(s.llmUsage);
+    }
+
+    // ---------- OpenAI token 用量 ----------
+
+    function fmtTokens(n) {
+      if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+      if (n >= 1e4) return `${(n / 1e3).toFixed(1)}K`;
+      return (n || 0).toLocaleString();
+    }
+
+    function fmtCost(n) {
+      if (n === null || n === undefined) return '';
+      return `US$${n >= 1 ? n.toFixed(2) : n.toFixed(4)}`;
+    }
+
+    function usageLevel(u) {
+      if (!u.limit) return '';
+      const ratio = u.today.total / u.limit;
+      return ratio >= 1 ? 'err' : ratio >= 0.8 ? 'warn' : '';
+    }
+
+    function usageKpi(u) {
+      if (!u || (!u.enabled && !u.month.calls)) return '';
+      const level = usageLevel(u);
+      const pct = u.limit ? Math.min(100, Math.round((u.today.total / u.limit) * 100)) : 0;
+      const sub = u.limit
+        ? (u.overLimit ? '已達每日上限，暫用備援模型' : `每日上限 ${fmtTokens(u.limit)}（已用 ${pct}%）`)
+        : `${u.today.calls} 次呼叫${u.today.cost !== null ? ` · ${fmtCost(u.today.cost)}` : ''}`;
+      return `<div class="kpi"><div class="label">今日 OpenAI token</div><div class="value">${fmtTokens(u.today.total)}</div>
+        <div class="sub ${level}">${sub}</div>
+        ${u.limit ? `<div class="meter ${level}"><span style="width:${pct}%"></span></div>` : ''}</div>`;
+    }
+
+    // Embedding（Gemini）只有輸入 token，只統計不設上限
+    function renderEmbeddingUsage(e) {
+      const card = $('#embed-usage-card');
+      if (!e) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = '';
+      $('#embed-usage-model').textContent = e.model;
+      const costNote = (c) => (c !== null && c !== undefined ? ` · 約 ${fmtCost(c)}` : '');
+      const part = (k, label) => {
+        const p = e.monthByPurpose[k];
+        return p ? `${label} ${p.total.toLocaleString()} tokens · ${p.calls} 次${costNote(p.cost)}` : `${label} 0`;
+      };
+      $('#embed-usage-table').innerHTML = `
+        <tr><td>今日</td><td>${e.today.total.toLocaleString()} tokens · ${e.today.calls} 次${costNote(e.today.cost)}</td></tr>
+        <tr><td>本月</td><td>${e.month.total.toLocaleString()} tokens · ${e.month.calls} 次${costNote(e.month.cost)}</td></tr>
+        <tr><td>本月明細</td><td>${part('query', '提問檢索')}<br>${part('document', '文件向量化')}</td></tr>
+        <tr><td>費用估算</td><td>${e.price !== null
+          ? `每百萬 token US$${e.price}`
+          : '<span class="muted">未設定單價（EMBEDDING_PRICE_PER_M）</span>'}</td></tr>`;
+    }
+
+    function renderUsage(u) {
+      renderEmbeddingUsage(u?.embedding);
+      const row = $('#usage-row');
+      if (!u || (!u.enabled && !u.month.calls)) {
+        row.style.display = 'none';
+        return;
+      }
+      row.style.display = '';
+      $('#usage-model').textContent = u.model;
+
+      const map = Object.fromEntries(u.daily.map((d) => [d.day, d]));
+      const days = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+        days.push({ day: d, total: map[d]?.total || 0, calls: map[d]?.calls || 0, cost: map[d]?.cost ?? null });
+      }
+      const max = Math.max(1, ...days.map((d) => d.total));
+      $('#usage-bars').innerHTML = days.map((d, i) => `
+        <div class="bar-col" title="${d.day}：${d.total.toLocaleString()} tokens，${d.calls} 次呼叫${d.cost !== null ? `，約 ${fmtCost(d.cost)}` : ''}">
+          <div class="bar" style="height:${(d.total / max) * 130}px"></div>
+          <span class="d">${i % 5 === 4 || i === 29 ? d.day.slice(5).replace('-', '/') : ''}</span>
+        </div>`).join('');
+
+      const t = u.today;
+      const m = u.month;
+      const costNote = (c) => (c !== null ? ` · 約 ${fmtCost(c)}` : '');
+      $('#usage-table').innerHTML = `
+        <tr><td>今日</td><td>${t.total.toLocaleString()} tokens · ${t.calls} 次${costNote(t.cost)}</td></tr>
+        <tr><td>今日明細</td><td>輸入 ${fmtTokens(t.input)}（快取 ${fmtTokens(t.cached)}）· 輸出 ${fmtTokens(t.output)}（推理 ${fmtTokens(t.reasoning)}）</td></tr>
+        <tr><td>本月</td><td>${m.total.toLocaleString()} tokens · ${m.calls} 次${costNote(m.cost)}</td></tr>
+        <tr><td>每日上限</td><td>${u.limit
+          ? `${u.limit.toLocaleString()} tokens${u.overLimit ? ' <span class="badge b-warn">已達上限，暫用備援</span>' : ''}`
+          : '<span class="muted">未設定（OPENAI_DAILY_TOKEN_LIMIT）</span>'}</td></tr>
+        <tr><td>費用估算</td><td>${u.pricing
+          ? `每百萬 token：輸入 US$${u.pricing.input} · 快取 US$${u.pricing.cached} · 輸出 US$${u.pricing.output}`
+          : '<span class="muted">未設定單價（OPENAI_PRICE_*）</span>'}</td></tr>`;
+    }
+
+    // LLM 主力／備援（地端顯示是否連得到）與最近一次實際回答的模型
+    // 手動切換 LLM：主力（雲端為主／地端為主，另一方自動當備援）與雲端廠商（OpenAI／Gemini），可恢復 .env 預設
+    const LLM_SWITCHES = {
+      primary: {
+        route: 'llm-primary', title: '主力切換', name: 'LLM 主力', env: 'LLM_PRIMARY',
+        labels: { cloud: '雲端為主', local: '地端為主' },
+        hint: '主力失敗時仍會自動改用另一方。',
+      },
+      cloud: {
+        route: 'llm-cloud', title: '雲端模型', name: '雲端模型', env: 'LLM_CLOUD',
+        labels: { openai: 'OpenAI', gemini: 'Gemini' },
+        hint: 'OpenAI 的 token 用量統計與每日上限只算 OpenAI；Gemini 不記用量。',
+      },
+    };
+
+    function llmSwitchRow(key, info) {
+      const cfg = LLM_SWITCHES[key];
+      if (!info) return '';
+      const btn = (mode) => `<button type="button" class="${info.mode === mode ? 'on' : ''}"
+        ${info.mode === mode || !info.available[mode] ? 'disabled' : ''}
+        title="${info.available[mode] ? '' : '未設定，無法切換'}"
+        onclick="switchLlm('${key}', '${mode}')">${cfg.labels[mode]}</button>`;
+      const note = info.source === 'manual'
+        ? `手動設定${info.updatedBy ? `（${esc(info.updatedBy)}，${fmtTime(info.updatedAt)}）` : ''} ·
+           <button type="button" class="link-btn" onclick="switchLlm('${key}', 'env')">恢復 .env 預設（${cfg.labels[info.envDefault] || '—'}）</button>`
+        : `依 .env 的 ${cfg.env} 設定`;
+      return `<tr><td>${cfg.title}</td><td><div class="seg">${Object.keys(cfg.labels).map(btn).join('')}</div>
+        <div class="llm-switch-note">${note}</div></td></tr>`;
+    }
+
+    async function switchLlm(key, mode) {
+      const cfg = LLM_SWITCHES[key];
+      const target = mode === 'env' ? `把${cfg.name}恢復 .env 預設` : `把${cfg.name}切換為「${cfg.labels[mode]}」`;
+      if (!confirm(`確定要${target}嗎？\n切換立即生效並保留到下次變更（重啟後也會保留）。${cfg.hint}`)) return;
+      try {
+        const data = await api(`/api/admin/${cfg.route}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode }),
+        });
+        showToast(data.message, 'success');
+        loadOverview();
+      } catch (e) {
+        showToast(`切換失敗：${e.message}`, 'error');
+      }
+    }
+
+    function llmRows(llm) {
+      if (!llm) return '';
+      const rows = [llmSwitchRow('primary', llm.primary), llmSwitchRow('cloud', llm.cloud)];
+      rows.push(...llm.providers.map((p) => {
+        const label = p.role === 'primary' ? 'LLM 主力' : 'LLM 備援';
+        let state = '<span class="dot ok"></span>';
+        let note = '';
+        if (p.provider === 'local') {
+          state = `<span class="dot ${p.reachable ? 'ok' : 'err'}"></span>`;
+          note = p.reachable ? '連線正常' : `無法連線（${esc(p.error || '未知錯誤')}）`;
+        } else if (p.overLimit) {
+          state = '<span class="dot err"></span>';
+          note = '今日 token 已達上限，暫停使用';
+        } else {
+          note = '已設定';
+        }
+        return `<tr><td>${label}</td><td>${state}<span class="mono">${esc(p.model)}</span> · ${note}</td></tr>`;
+      }));
+      const u = llm.lastUsed;
+      rows.push(`<tr><td>最近回答模型</td><td>${u
+        ? `<span class="mono">${esc(u.model)}</span>${u.fallback ? ' <span class="badge b-warn">備援</span>' : ''} · ${fmtTime(u.at)}`
+        : '<span class="muted">服務啟動後尚無回答</span>'}</td></tr>`);
+      return rows.join('');
+    }
+
+    function updateLogBadge(n) {
+      const el = $('#nav-log-count');
+      el.textContent = n;
+      el.style.display = n ? 'inline-block' : 'none';
+    }
+
+    // 紅點只算還沒看過的錯誤：進入系統日誌就把目前最新的錯誤 id 記為已讀
+    function logSeenId() {
+      return parseInt(localStorage.getItem('log_seen_id'), 10) || 0;
+    }
+
+    async function markLogsSeen() {
+      updateLogBadge(0);
+      try {
+        const s = await api('/api/admin/status');
+        localStorage.setItem('log_seen_id', String(s.latestErrorId));
+      } catch (e) { /* 下次進入再記 */ }
+    }
+
+    $('#overview-refresh').addEventListener('click', loadOverview);
+
+    // ---------- 對話紀錄 ----------
+
+    async function loadConversations(page = 1) {
+      convPage = page;
+      convKeyword = $('#conv-q').value.trim();
+      const query = qs({ q: convKeyword, from: $('#conv-from').value, to: $('#conv-to').value, page, pageSize: 20 });
+      $('#conv-list').innerHTML = '<div class="empty">載入中…</div>';
+      try {
+        const data = await api(`/api/admin/conversations?${query}`);
+        renderConversations(data);
+      } catch (e) {
+        $('#conv-list').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+        $('#conv-pager').innerHTML = '';
+      }
+    }
+
+    function renderConversations(data) {
+      if (!data.rows.length) {
+        $('#conv-list').innerHTML = `<div class="empty">${convKeyword ? '找不到符合的對話' : '目前沒有對話紀錄'}</div>`;
+        $('#conv-pager').innerHTML = '';
+        return;
+      }
+      $('#conv-list').innerHTML = `
+        <table class="data">
+          <thead><tr><th>最後訊息時間</th><th>內容</th><th>提問數</th><th>狀態</th><th>Session</th></tr></thead>
+          <tbody>
+            ${data.rows.map((r) => `
+              <tr class="clickable" data-session="${esc(r.session_id)}">
+                <td class="nowrap">${fmtTime(r.last_at)}</td>
+                <td>
+                  <div class="clamp">${highlight(r.first_question || '（無提問）', convKeyword)}</div>
+                  ${r.matched && r.matched !== r.first_question ? `<div class="clamp muted" style="margin-top:4px">… ${highlight(snippet(r.matched, convKeyword), convKeyword)}</div>` : ''}
+                </td>
+                <td class="nowrap">${r.question_count}</td>
+                <td class="nowrap">${r.error_count ? `<span class="badge b-err">${r.error_count} 次錯誤</span>` : '<span class="badge b-ok">正常</span>'}</td>
+                <td class="mono muted nowrap">${esc(r.session_id.slice(-12))}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('#conv-pager').innerHTML = pagerHtml(data.total, data.page, data.pageSize, 'loadConversations');
+    }
+
+    // 命中位置前後各取一段，避免長回答只顯示開頭
+    function snippet(text, keyword) {
+      if (!keyword) return text;
+      const i = text.toLowerCase().indexOf(keyword.toLowerCase());
+      if (i < 0) return text;
+      return text.slice(Math.max(0, i - 30), i + keyword.length + 60);
+    }
+
+    $('#conv-list').addEventListener('click', (e) => {
+      const row = e.target.closest('tr[data-session]');
+      if (row) openConversation(row.dataset.session);
+    });
+    $('#conv-search').addEventListener('click', () => loadConversations(1));
+    $('#conv-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadConversations(1); });
+    $('#conv-reset').addEventListener('click', () => {
+      $('#conv-q').value = '';
+      $('#conv-from').value = '';
+      $('#conv-to').value = '';
+      loadConversations(1);
+    });
+
+    async function openConversation(sessionId) {
+      $('#drawer-meta').textContent = sessionId;
+      $('#drawer-body').innerHTML = '<div class="empty">載入中…</div>';
+      $('#drawer-mask').style.display = 'block';
+      $('#drawer').classList.add('open');
+      $('#drawer').setAttribute('aria-hidden', 'false');
+      try {
+        const data = await api(`/api/admin/conversations/${encodeURIComponent(sessionId)}`);
+        const items = [
+          ...data.messages.map((m) => ({ type: m.role, at: m.created_at, m })),
+          ...data.errors.map((l) => ({ type: 'error', at: l.created_at, l })),
+        ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+        $('#drawer-body').innerHTML = items.map((it) => {
+          if (it.type === 'error') {
+            return `<div class="msg error"><div class="who">${fmtTime(it.at, true)} · 系統錯誤</div><div class="bubble">${esc(it.l.message)}</div></div>`;
+          }
+          const m = it.m;
+          const sources = (m.sources || []).map((s) => `<span>${esc(s.filename)}#${esc(s.chunkIndex)}</span>`).join('');
+          return `
+            <div class="msg ${m.role}">
+              <div class="who">${fmtTime(m.created_at, true)} · ${m.role === 'user' ? `使用者${profileLabel(m.profile)}` : '小幫手'}</div>
+              <div class="bubble">${highlight(m.content, convKeyword).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</div>
+              ${sources ? `<div class="sources">參考來源：${sources}</div>` : ''}
+            </div>`;
+        }).join('') || '<div class="empty">沒有訊息</div>';
+        const first = data.messages[0];
+        const last = data.messages[data.messages.length - 1];
+        if (first) $('#drawer-meta').textContent = `${sessionId} · ${fmtTime(first.created_at)} – ${fmtTime(last.created_at)} · ${data.messages.length} 則訊息`;
+      } catch (e) {
+        $('#drawer-body').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      }
+    }
+
+    function profileLabel(p) {
+      if (!p) return '（未選身分）';
+      return `（${ROLE_LABEL[p.role] || p.role}${p.departmentName ? `・${esc(p.departmentName)}` : ''}）`;
+    }
+
+    function closeDrawer() {
+      $('#drawer').classList.remove('open');
+      $('#drawer').setAttribute('aria-hidden', 'true');
+      $('#drawer-mask').style.display = 'none';
+    }
+    $('#drawer-close').addEventListener('click', closeDrawer);
+    $('#drawer-mask').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+    // ---------- 系統日誌 ----------
+
+    function logTable(rows) {
+      return `
+        <table class="data">
+          <thead><tr><th>時間</th><th>等級</th><th>類別</th><th>帳號</th><th>訊息</th></tr></thead>
+          <tbody>
+            ${rows.map((r) => {
+              const [label, cls] = LEVEL_LABEL[r.level] || [r.level, 'b-gray'];
+              const sessionId = r.category === 'chat' && r.detail && typeof r.detail === 'object' ? r.detail.sessionId : null;
+              return `
+                <tr ${sessionId ? `class="clickable" data-session="${esc(sessionId)}" title="點擊查看對話"` : ''}>
+                  <td class="nowrap">${fmtTime(r.created_at, true)}</td>
+                  <td><span class="badge ${cls}">${label}</span></td>
+                  <td class="nowrap">${esc(CATEGORY_LABEL[r.category] || r.category)}</td>
+                  <td class="nowrap">${esc(r.account || '-')}</td>
+                  <td><div class="clamp">${esc(r.message)}</div><div class="mono muted">${esc(r.action)}</div></td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    async function loadLogs(page = 1) {
+      logPage = page;
+      const query = qs({
+        level: $('#log-level').value,
+        category: $('#log-category').value,
+        q: $('#log-q').value.trim(),
+        from: $('#log-from').value,
+        to: $('#log-to').value,
+        page,
+        pageSize: 50,
+      });
+      $('#log-list').innerHTML = '<div class="empty">載入中…</div>';
+      try {
+        const data = await api(`/api/admin/logs?${query}`);
+        $('#log-list').innerHTML = data.rows.length ? logTable(data.rows) : '<div class="empty">沒有符合的日誌</div>';
+        $('#log-pager').innerHTML = data.rows.length ? pagerHtml(data.total, data.page, data.pageSize, 'loadLogs') : '';
+      } catch (e) {
+        $('#log-list').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+        $('#log-pager').innerHTML = '';
+      }
+    }
+
+    $('#log-search').addEventListener('click', () => loadLogs(1));
+    $('#log-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadLogs(1); });
+    ['#log-level', '#log-category'].forEach((s) => $(s).addEventListener('change', () => loadLogs(1)));
+    [$('#log-list'), $('#recent-issues')].forEach((el) => el.addEventListener('click', (e) => {
+      const row = e.target.closest('tr[data-session]');
+      if (row) openConversation(row.dataset.session);
+    }));
+
+    // ---------- 文件管理 ----------
+
+    const dropZone = $('#drop-zone');
+    const fileInput = $('#file-input');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
+
+    let docSearchTimer = null;
+    $('#doc-q').addEventListener('input', () => {
+      clearTimeout(docSearchTimer);
+      docSearchTimer = setTimeout(() => { docPage = 1; loadDocuments(); }, 300);
+    });
+
+    // ---------- 適用範圍編輯器（上傳區與彈窗共用） ----------
+
+    async function loadDeptOptions() {
+      try {
+        departments = await api('/api/upload/departments');
+      } catch {
+        departments = [];
+      }
+    }
+
+    function deptName(id) {
+      return departments.find((d) => d.id === id)?.name || `#${id}`;
+    }
+
+    function tagsHtml(audience, depts) {
+      if (!audience) return '<span class="tag t-none">未標記（視同全校通用）</span>';
+      const a = audience.map((c) => `<span class="tag t-${c}">${esc(AUDIENCE_OPTIONS.find(([k]) => k === c)?.[1] || c)}</span>`).join('');
+      const d = (depts || []).map((id) => `<span class="tag t-dept">${esc(deptName(id))}</span>`).join('');
+      return `<div class="tag-row">${a}${d}</div>`;
+    }
+
+    function renderTagEditor(container, { audience, departments: selected }) {
+      const aud = new Set(audience && audience.length ? audience : ['all']);
+      const sel = new Set(selected || []);
+      const activeDepts = departments.filter((d) => d.active || sel.has(d.id));
+      container.innerHTML = `
+        <div class="row">
+          <span class="label">適用對象</span>
+          ${AUDIENCE_OPTIONS.map(([v, l]) => `<label class="check"><input type="checkbox" data-aud value="${v}" ${aud.has(v) ? 'checked' : ''}> ${l}</label>`).join('')}
+        </div>
+        <div class="row" style="align-items:flex-start">
+          <span class="label" style="padding-top:6px">適用系所</span>
+          <div class="dept-picker">
+            ${activeDepts.length ? '<input type="search" data-dept-search placeholder="搜尋系所（不勾選 = 全校）">' : ''}
+            <div class="dept-list">
+              ${activeDepts.length
+                ? activeDepts.map((d) => `<label class="check" data-name="${esc(d.name)}"><input type="checkbox" data-dept value="${d.id}" ${sel.has(d.id) ? 'checked' : ''}> ${esc(d.name)}</label>`).join('')
+                : '<span class="muted">尚未建立系所，可到「系所管理」新增（不選 = 全校適用）</span>'}
+            </div>
+          </div>
+        </div>`;
+      // 「全校通用」與個別身分互斥
+      container.querySelectorAll('[data-aud]').forEach((cb) => cb.addEventListener('change', () => {
+        if (!cb.checked) return;
+        container.querySelectorAll('[data-aud]').forEach((o) => {
+          if (o !== cb && (cb.value === 'all' || o.value === 'all')) o.checked = false;
+        });
+      }));
+      const search = container.querySelector('[data-dept-search]');
+      if (search) search.addEventListener('input', () => {
+        const k = search.value.trim();
+        container.querySelectorAll('.dept-list label').forEach((l) => { l.style.display = !k || l.dataset.name.includes(k) ? '' : 'none'; });
+      });
+      return () => ({
+        audience: [...container.querySelectorAll('[data-aud]:checked')].map((c) => c.value),
+        departments: [...container.querySelectorAll('[data-dept]:checked')].map((c) => Number(c.value)),
+      });
+    }
+
+    let readUploadTags = null;
+    $('#upload-auto').addEventListener('change', async (e) => {
+      const box = $('#upload-tags');
+      if (e.target.checked) {
+        box.style.display = 'none';
+        readUploadTags = null;
+      } else {
+        await loadDeptOptions();
+        readUploadTags = renderTagEditor(box, { audience: ['all'], departments: [] });
+        box.style.display = '';
+      }
+    });
+
+    // 不能選今天以前的日期（後端也會擋）
+    $('#upload-expiry').addEventListener('focus', (e) => { e.target.min = taipeiToday(); });
+
+    async function handleFiles(files) {
+      let tags = null;
+      if (readUploadTags) {
+        tags = readUploadTags();
+        if (!tags.audience.length) {
+          showToast('請至少勾選一個適用對象', 'error');
+          return;
+        }
+      }
+      for (const file of files) await uploadFile(file, tags);
+      await loadDocuments();
+    }
+
+    async function uploadFile(file, tags, replace = false) {
+      const progress = $('#upload-progress');
+      const fill = $('#progress-fill');
+      const text = $('#progress-text');
+      progress.style.display = 'block';
+      fill.style.width = '30%';
+      text.textContent = `正在上傳：${file.name}`;
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('originalName', file.name);
+        // 沒帶標籤時後端依檔名自動判斷
+        if (tags) {
+          formData.append('audience', JSON.stringify(tags.audience));
+          formData.append('departments', JSON.stringify(tags.departments));
+        }
+        if (replace) formData.append('replace', '1');
+        const expiresAt = $('#upload-expiry').value;
+        if (expiresAt) formData.append('expiresAt', expiresAt);
+        fill.style.width = '60%';
+        text.textContent = `正在處理向量索引：${file.name}`;
+        const data = await api('/api/upload', { method: 'POST', body: formData });
+        fill.style.width = '100%';
+        const scope = data.audience.map((c) => AUDIENCE_OPTIONS.find(([k]) => k === c)?.[1] || c).join('、') +
+          (data.departments.length ? `／${data.departments.map(deptName).join('、')}` : '');
+        text.textContent = `完成，已切成 ${data.chunkCount} 個段落，適用：${scope}${data.expiresAt ? `，到期日：${data.expiresAt}` : ''}`;
+        showToast(`「${data.filename}」${data.replaced ? '已取代舊版' : '上傳成功'}`, 'success');
+      } catch (e) {
+        const dup = e.data?.duplicate;
+        if (e.status === 409 && dup?.type === 'filename') {
+          const ok = confirm(
+            `已有同名文件「${dup.filename}」（${dup.uploadedBy || '-'} 於 ${fmtTime(dup.uploadedAt)} 上傳），內容不同。\n\n` +
+            '要以新檔取代舊版嗎？取代後舊版會被刪除。'
+          );
+          if (ok) return uploadFile(file, tags, true);
+          text.textContent = `已略過：${file.name}`;
+          setTimeout(() => { progress.style.display = 'none'; fill.style.width = '0%'; }, 1500);
+          return;
+        }
+        fill.style.width = '100%';
+        text.textContent = `失敗：${e.message}`;
+        showToast(`上傳失敗：${e.message}`, 'error');
+      }
+      setTimeout(() => { progress.style.display = 'none'; fill.style.width = '0%'; }, 2500);
+    }
+
+    async function loadDocuments() {
+      try {
+        const keyword = $('#doc-q').value.trim();
+        allDocs = await api(`/api/upload/documents${keyword ? `?search=${encodeURIComponent(keyword)}` : ''}`);
+        renderDocs();
+      } catch (e) {
+        $('#docs-list').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+        $('#docs-pager').innerHTML = '';
+      }
+    }
+
+    function statusBadge(s) {
+      const [label, cls] = {
+        ready: ['就緒', 'b-ok'],
+        processing: ['處理中', 'b-warn'],
+        failed: ['失敗', 'b-err'],
+        expired: ['已到期', 'b-gray'],
+      }[s] || [s, 'b-gray'];
+      return `<span class="badge ${cls}">${esc(label)}</span>`;
+    }
+
+    // 到期日是台北日期（YYYY-MM-DD），當天整天有效，與後端 expiry.js 一致
+    const TAIPEI_DATE = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
+    const EXPIRING_DAYS = 30;
+
+    function taipeiToday() {
+      return TAIPEI_DATE.format(new Date());
+    }
+
+    function daysUntil(date) {
+      return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${taipeiToday()}T00:00:00Z`)) / 86400000);
+    }
+
+    function isExpiring(d) {
+      return d.status === 'ready' && d.expires_at && daysUntil(d.expires_at) <= EXPIRING_DAYS;
+    }
+
+    function expiryHtml(d) {
+      if (!d.expires_at) return '<span class="muted">不限</span>';
+      if (d.status === 'expired') return `${esc(d.expires_at)}`;
+      const days = daysUntil(d.expires_at);
+      const note = days < 0 ? '清除中' : days === 0 ? '今天到期' : `剩 ${days} 天`;
+      return `${esc(d.expires_at)}${days <= EXPIRING_DAYS ? ` <span class="badge b-warn">${note}</span>` : ''}`;
+    }
+
+    // 同名或內容相同（file_hash）的文件互相標為重複；已到期的不算（重新上傳時會被移除）
+    function duplicateIds(docs) {
+      const groups = new Map();
+      for (const d of docs) {
+        if (d.status === 'expired') continue;
+        for (const key of [`n:${d.filename}`, d.file_hash && `h:${d.file_hash}`]) {
+          if (!key) continue;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(d.id);
+        }
+      }
+      const ids = new Set();
+      for (const list of groups.values()) if (list.length > 1) list.forEach((id) => ids.add(id));
+      return ids;
+    }
+
+    function matchesTagFilter(d, f, dupIds) {
+      if (!f) return true;
+      if (f === 'duplicate') return dupIds.has(d.id);
+      if (f === 'expiring') return isExpiring(d);
+      if (f === 'expired') return d.status === 'expired';
+      if (f === 'untagged') return !d.audience;
+      if (f === 'dept') return d.departments.length > 0;
+      return (d.audience || ['all']).includes(f);
+    }
+
+    function renderDocs() {
+      const filter = $('#doc-tag-filter').value;
+      const dupIds = duplicateIds(allDocs);
+      const docs = allDocs.filter((d) => matchesTagFilter(d, filter, dupIds));
+      const total = docs.length;
+      const pages = Math.max(1, Math.ceil(total / DOC_PAGE_SIZE));
+      if (docPage > pages) docPage = pages;
+      if (!total) {
+        $('#docs-list').innerHTML = `<div class="empty">${$('#doc-q').value.trim() || filter ? '找不到符合的檔案' : '尚未上傳任何文件'}</div>`;
+        $('#docs-pager').innerHTML = '';
+        return;
+      }
+      const rows = docs.slice((docPage - 1) * DOC_PAGE_SIZE, docPage * DOC_PAGE_SIZE);
+      $('#docs-list').innerHTML = `
+        <table class="data">
+          <thead><tr><th>文件名稱</th><th>適用範圍</th><th>段落數</th><th>狀態</th><th>到期日</th><th>上傳者</th><th>上傳時間</th><th></th></tr></thead>
+          <tbody>
+            ${rows.map((d) => `
+              <tr>
+                <td style="min-width:200px">${esc(d.filename)}${dupIds.has(d.id) ? ' <span class="badge b-warn" title="有同名或內容相同的文件">重複</span>' : ''}</td>
+                <td style="min-width:120px">${tagsHtml(d.audience, d.departments)}</td>
+                <td class="nowrap">${d.chunk_count || '-'}</td>
+                <td>${statusBadge(d.status)}</td>
+                <td class="nowrap">${expiryHtml(d)}</td>
+                <td class="nowrap">${esc(d.uploaded_by || '-')}</td>
+                <td class="nowrap">${fmtTime(d.uploaded_at)}</td>
+                <td class="nowrap">
+                  ${d.status === 'expired' ? '' : `<button class="btn btn-sm btn-tags" data-id="${d.id}">適用範圍</button>`}
+                  <button class="btn btn-sm btn-danger btn-delete" data-id="${d.id}" data-name="${esc(d.filename)}">刪除</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      $('#docs-pager').innerHTML = pagerHtml(total, docPage, DOC_PAGE_SIZE, 'goToDocPage');
+    }
+
+    $('#doc-tag-filter').addEventListener('change', () => { docPage = 1; renderDocs(); });
+
+    let tagModalDocId = null;
+    let readModalTags = null;
+
+    function openTagModal(id) {
+      const doc = allDocs.find((d) => d.id === id);
+      if (!doc) return;
+      tagModalDocId = id;
+      $('#tag-modal-file').textContent = doc.filename;
+      readModalTags = renderTagEditor($('#tag-modal-editor'), { audience: doc.audience, departments: doc.departments });
+      $('#tag-modal-expiry').min = taipeiToday();
+      $('#tag-modal-expiry').value = doc.expires_at || '';
+      $('#tag-modal').style.display = 'flex';
+    }
+
+    $('#tag-modal-expiry-clear').addEventListener('click', () => { $('#tag-modal-expiry').value = ''; });
+
+    function closeTagModal() {
+      $('#tag-modal').style.display = 'none';
+      tagModalDocId = null;
+    }
+
+    $('#tag-modal-cancel').addEventListener('click', closeTagModal);
+    $('#tag-modal').addEventListener('click', (e) => { if (e.target.id === 'tag-modal') closeTagModal(); });
+    $('#tag-modal-save').addEventListener('click', async () => {
+      const tags = readModalTags();
+      if (!tags.audience.length) return showToast('請至少勾選一個適用對象', 'error');
+      try {
+        const updated = await api(`/api/upload/documents/${tagModalDocId}/tags`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...tags, expiresAt: $('#tag-modal-expiry').value || null }),
+        });
+        allDocs = allDocs.map((d) => (d.id === updated.id ? updated : d));
+        renderDocs();
+        closeTagModal();
+        showToast('已更新適用範圍與到期日', 'success');
+      } catch (e) {
+        showToast(`更新失敗：${e.message}`, 'error');
+      }
+    });
+
+    function goToDocPage(n) {
+      docPage = n;
+      renderDocs();
+    }
+
+    $('#docs-list').addEventListener('click', (e) => {
+      const del = e.target.closest('.btn-delete');
+      if (del) deleteDoc(Number(del.dataset.id), del.dataset.name);
+      const tags = e.target.closest('.btn-tags');
+      if (tags) openTagModal(Number(tags.dataset.id));
+    });
+
+    // ---------- 系所管理 ----------
+
+    async function loadDepartmentsAdmin() {
+      try {
+        const rows = await api('/api/admin/departments');
+        departments = rows;
+        if (!rows.length) {
+          $('#dept-list').innerHTML = '<div class="empty">尚未建立系所。新增後，學生就能在聊天視窗選擇自己的系所</div>';
+          return;
+        }
+        $('#dept-list').innerHTML = `
+          <table class="data">
+            <thead><tr><th>系所名稱</th><th>簡稱</th><th>使用文件數</th><th>聊天視窗顯示</th><th></th></tr></thead>
+            <tbody>
+              ${rows.map((d) => `
+                <tr data-id="${d.id}">
+                  <td><input type="text" class="dept-edit-name" value="${esc(d.name)}" style="width:100%;min-width:140px;padding:5px 8px;border:1px solid var(--border);border-radius:6px"></td>
+                  <td><input type="text" class="dept-edit-aliases" value="${esc(d.aliases || '')}" placeholder="無" style="width:100%;min-width:140px;padding:5px 8px;border:1px solid var(--border);border-radius:6px"></td>
+                  <td class="nowrap">${d.documentCount}</td>
+                  <td><label class="switch"><input type="checkbox" class="dept-active" ${d.active ? 'checked' : ''}><span></span></label></td>
+                  <td class="nowrap">
+                    <button class="btn btn-sm dept-save">儲存</button>
+                    <button class="btn btn-sm btn-danger dept-delete" data-name="${esc(d.name)}" ${d.documentCount ? 'disabled title="已有文件使用，請改為停用"' : ''}>刪除</button>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } catch (e) {
+        $('#dept-list').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+      }
+    }
+
+    async function saveDepartment(id, body, okMsg) {
+      try {
+        await api(`/api/admin/departments/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        showToast(okMsg, 'success');
+      } catch (e) {
+        showToast(`儲存失敗：${e.message}`, 'error');
+      }
+      loadDepartmentsAdmin();
+    }
+
+    $('#dept-add').addEventListener('click', async () => {
+      const name = $('#dept-name').value.trim();
+      if (!name) return showToast('請輸入系所名稱', 'error');
+      try {
+        await api('/api/admin/departments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, aliases: $('#dept-aliases').value }),
+        });
+        $('#dept-name').value = '';
+        $('#dept-aliases').value = '';
+        showToast(`已新增「${name}」`, 'success');
+        loadDepartmentsAdmin();
+      } catch (e) {
+        showToast(`新增失敗：${e.message}`, 'error');
+      }
+    });
+    $('#dept-aliases').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#dept-add').click(); });
+
+    $('#dept-list').addEventListener('click', async (e) => {
+      const row = e.target.closest('tr[data-id]');
+      if (!row) return;
+      const id = row.dataset.id;
+      if (e.target.closest('.dept-save')) {
+        saveDepartment(id, {
+          name: row.querySelector('.dept-edit-name').value,
+          aliases: row.querySelector('.dept-edit-aliases').value,
+        }, '已儲存');
+      }
+      const del = e.target.closest('.dept-delete');
+      if (del && confirm(`確定要刪除「${del.dataset.name}」嗎？`)) {
+        try {
+          await api(`/api/admin/departments/${id}`, { method: 'DELETE' });
+          showToast('已刪除', 'success');
+        } catch (err) {
+          showToast(`刪除失敗：${err.message}`, 'error');
+        }
+        loadDepartmentsAdmin();
+      }
+    });
+    $('#dept-list').addEventListener('change', (e) => {
+      if (!e.target.classList.contains('dept-active')) return;
+      const id = e.target.closest('tr[data-id]').dataset.id;
+      saveDepartment(id, { active: e.target.checked }, e.target.checked ? '已啟用' : '已停用（聊天視窗不再顯示）');
+    });
+
+    async function deleteDoc(id, name) {
+      if (!confirm(`確定要刪除「${name}」嗎？此操作無法復原。`)) return;
+      try {
+        await api(`/api/upload/documents/${id}`, { method: 'DELETE' });
+        showToast(`已刪除「${name}」`, 'success');
+        // 立即從目前清單移除，畫面即時消失（不靠重新 fetch，避免快取舊清單覆寫）
+        allDocs = allDocs.filter((d) => String(d.id) !== String(id));
+        renderDocs();
+      } catch (e) {
+        showToast(`刪除失敗：${e.message}`, 'error');
+      }
+    }
+
+    // ---------- 帳號管理 ----------
+
+    async function loadUsers() {
+      try {
+        const users = await api('/api/admin/users');
+        if (!users.length) {
+          $('#users-list').innerHTML = '<div class="empty">暫無帳號資料</div>';
+          return;
+        }
+        $('#users-list').innerHTML = `
+          <table class="data">
+            <thead><tr><th>帳號</th><th>姓名</th><th>單位</th><th>角色</th><th>建立時間</th><th></th></tr></thead>
+            <tbody>
+              ${users.map((u) => `
+                <tr>
+                  <td class="mono">${esc(u.account)}</td>
+                  <td>${esc(u.name || '-')}</td>
+                  <td>${esc(u.manageUnitName || '-')}</td>
+                  <td><span class="badge ${u.role === 'admin' ? 'b-warn' : 'b-gray'}">${u.role === 'admin' ? '管理員' : '一般用戶'}</span></td>
+                  <td class="nowrap">${fmtTime(u.created_at)}</td>
+                  <td class="nowrap">
+                    ${u.self
+                      ? '<span class="muted">目前帳號</span>'
+                      : u.locked
+                        ? '<span class="muted" title="列在伺服器設定 ADMIN_ACCOUNTS，固定為管理員">伺服器名單</span>'
+                      : u.role === 'admin'
+                        ? `<button class="btn btn-sm btn-danger btn-role" data-account="${esc(u.account)}" data-action="user">降為用戶</button>`
+                        : `<button class="btn btn-sm btn-role" data-account="${esc(u.account)}" data-action="admin">升為管理員</button>`}
+                    ${u.self ? '' : `<button type="button" class="btn btn-sm btn-reset" data-account="${esc(u.account)}">重設密碼</button>`}
+                    ${u.self || u.locked ? '' : `<button type="button" class="btn btn-sm btn-danger btn-user-del" data-account="${esc(u.account)}">刪除</button>`}
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } catch (e) {
+        $('#users-list').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`;
+      }
+    }
+
+    async function toggleRole(account, role) {
+      try {
+        await api(`/api/admin/users/${encodeURIComponent(account)}/role`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role }),
+        });
+        showToast(`已將「${account}」設為${role === 'admin' ? '管理員' : '一般用戶'}，立即生效`, 'success');
+        loadUsers();
+      } catch (e) {
+        showToast(e.message || '操作失敗', 'error');
+      }
+    }
+
+    $('#users-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-role');
+      if (btn) toggleRole(btn.dataset.account, btn.dataset.action);
+      const reset = e.target.closest('.btn-reset');
+      if (reset) openPasswordModal(reset.dataset.account);
+      const del = e.target.closest('.btn-user-del');
+      if (del) deleteUser(del);
+    });
+
+    async function deleteUser(btn) {
+      const { account } = btn.dataset;
+      if (btn.disabled || !confirm(`確定要刪除帳號「${account}」嗎？對方會立即被登出，已上傳的文件會保留。`)) return;
+      btn.disabled = true;
+      try {
+        const data = await api(`/api/admin/users/${encodeURIComponent(account)}`, { method: 'DELETE' });
+        showToast(data.message, 'success');
+        loadUsers();
+      } catch (e) {
+        showToast(e.message || '刪除失敗', 'error');
+        btn.disabled = false;
+      }
+    }
+
+    $('#user-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if ($('#user-add').disabled) return;
+      $('#user-add').disabled = true;
+      try {
+        const data = await api('/api/admin/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            account: $('#new-account').value.trim(),
+            name: $('#new-name').value.trim(),
+            manageUnitName: $('#new-unit').value.trim(),
+            password: $('#new-password').value,
+            role: $('#new-role').value,
+          }),
+        });
+        $('#user-form').reset();
+        showToast(data.message, 'success');
+        loadUsers();
+      } catch (err) {
+        showToast(err.message || '新增失敗', 'error');
+      } finally {
+        $('#user-add').disabled = false;
+      }
+    });
+
+    // 網站與機構名稱由伺服器 .env 設定
+    async function loadSite() {
+      try {
+        const site = await (await fetch(`${API_BASE}/api/site`)).json();
+        const values = { name: site.names.zh, org: site.orgName, logo: site.logo };
+        document.querySelectorAll('[data-site]').forEach((el) => { el.textContent = values[el.dataset.site]; });
+        document.title = `${site.names.zh} - ${document.title}`;
+      } catch {
+        // 讀取失敗時保留預設名稱
+      }
+    }
+
+    loadSite();
+    checkAuth();
+  </script>
+</body>
+</html>
