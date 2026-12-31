@@ -2,7 +2,7 @@
 
 上傳學校的法規、辦法、問答與活動文件後，學生、教師與職員就能在聊天視窗用口語提問，系統只根據這些文件回答。適合學校使用，改掉名稱與提示詞也能用在其他機構。
 
-> 版本：v1.0.0
+> 版本：v1.0.1
 
 ## 功能
 
@@ -17,7 +17,7 @@
 
 ## 快速開始
 
-需要 Node.js 22 以上，以及 [Google AI Studio](https://aistudio.google.com/) 的 Gemini API 金鑰（文件向量化必填，也可用於回答）。
+需要 Node.js 22.3 以上，以及 [Google AI Studio](https://aistudio.google.com/) 的 Gemini API 金鑰（文件向量化必填，也可用於回答）。
 
 ```bash
 git clone https://github.com/coke770911/campus-rag-helper.git
@@ -198,3 +198,7 @@ pm2 save
 ## 授權
 
 [MIT](LICENSE)
+
+## 套件安全性
+
+用 `npm audit` 檢查已知漏洞。`server/package.json` 的 `overrides` 把 `exceljs`、`html-to-text` 的底層套件換成修正版，請勿移除。
